@@ -1,4 +1,4 @@
-#!/home/grimalkin/.arturo/bin/arturo -
+#!/bin/arturo
 
 year: 2023
 day: 16

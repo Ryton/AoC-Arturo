@@ -1,4 +1,4 @@
-#!/home/grimalkin/.arturo/bin/arturo -e
+#!/home/simon/.arturo/bin/arturo -e
 ;==========================================
 ; Advent of Code solution 
 ;
@@ -29,8 +29,8 @@ demoinput: [
 ;do "../helperfiles/GetAoCData.art"
 year: 2023
 day: 3
- inputstr: chop read.lines ~"../data/input|year|_|day|.txt"; for B
-
+; inputstr: chop read.lines ~"../data/input|year|_|day|.txt"; for B
+inputstr: demoinput
 ;print inputstr
 
 parsemask: $[inputstr][mask: [] loop.with: 'x (inputstr) 'line [ loop.with: 'y (split line) 'char [ if? (in? char  ".0123456789")  [ ] else [ loop @[(x-1) (x+0) (x+1)] 'xx [ loop @[(y-1) (y+0) (y+1)] 'yy [ 'mask ++ @[@[xx yy]]] ]]]]    return unique mask];

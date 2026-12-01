@@ -1,0 +1,98 @@
+#!/bin/arturo  -e
+
+year: 2026
+day: 1
+dtype:  "demo"; "demo" ; "input"
+
+
+FilenamewoExtention: first split.by:"." last split.by:"/" env\_ ; eg /mnt/c/hobbies/AoC/2025_01.art' => 2025_01
+print (split.by:"_" FilenamewoExtention)   ; 2023 1 ;print [day,year]
+year: 2026
+day: 1
+
+day_str: pad.with: '0' (to :string day) 2
+inputfilename: ~"../data/input|year|_|day_str|.txt"
+print inputfilename
+
+;do "../helperfiles/GetAoCData.art"  ; fetches  current day year.
+;Pinput: (data)
+;print ["Pinput" Pinput]
+
+demo: {57
+57
+55
+57
+76
+78
+57
+45
+43
+78
+43
+76
+43
+78
+57
+45
+57
+76
+43
+43
+76}
+
+
+inputstr:  switch dtype= "demo" 
+            ->  demo
+            ->  chop (read.lines (inputfilename))
+parsethis: $[i] [
+    i   | split.words 
+        | map => [to :integer &]
+        | tally 
+        | sort.values        
+    ]
+parsed: (parsethis inputstr)
+print ["parsed" parsed]
+
+calca: $[x][
+        y: x 
+        | keys
+        | reverse
+        | first.n:3 
+        | map => [to :integer &] 
+        | product
+         return y
+        ]
+
+calcb: $[x][
+        y: x 
+        | keys
+        | first.n:3 
+        | map => [to :integer &] 
+        | product
+         return y
+        ]
+
+print ["a: " calca parsed]
+print ["b: " calcb parsed]
+
+
+branch: $[v part][
+    switch (equal? part "b")
+        -> return reverse v
+        -> return v
+]
+
+calcab: $[x part]
+[y: x 
+        | keys
+;; attempt at branching pipe...
+        | branch part
+        | first.n:3 
+        | map => [to :integer &] 
+        | product
+         return y
+        ]
+
+print ["ab demo: " calcab parsed "a"]
+print ["ab input: " calcab parsed "b"]
+

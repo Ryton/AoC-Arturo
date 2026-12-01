@@ -1,4 +1,4 @@
-#!/home/grimalkin/.arturo/bin/arturo -
+#!/home/simon/.arturo/bin/arturo -
 
 year: 2023
 day: 19
@@ -24,8 +24,9 @@ hdj{m>838:A,pv}
 
 parse: $[day,year][
     ;do "../helperfiles/GetAoCData.art"
-    inputstr: split.by:"\n\n" read ~"../data/input|year|_|day|.txt"; for B
-    ;inputstr: demoex
+    ; inputstr: split.by:"\n\n" read ~"../data/input|year|_|day|.txt"
+    ; for B
+    inputstr: demoex
 
     rules: (strip first inputstr)    
     ;; seems we can do block replace?

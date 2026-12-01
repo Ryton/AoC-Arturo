@@ -1,11 +1,11 @@
-#!/home/grimalkin/.arturo/bin/arturo -
+#!/home/simon/.arturo/bin/arturo -
 ;; ;==========================================
 ;; Advent of Code solution 
 ;;
 ;; @file: tools/<year>_<day>.art (or default)
 ;; @author: Mixomycetes
 ;;
-;; Disclaimer: this code is pretty, nor effective!
+;; Disclaimer: this code is nor pretty, nor effective!
 ;; But i use the challenges as a springboard learn concepts :)
 ;; ==========================================
 
