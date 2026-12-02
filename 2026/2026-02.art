@@ -1,16 +1,19 @@
 #!/bin/arturo  
 year: 2026
 day: 2
-dtype:  "demo"; "demo" ; "input"
+dtype:  "input"; "demo" ; "input"
 
 day_str: pad.with: '0' (to :string day) 2 ; e.g 01
 inputfilename: ~"../data/input|year|_|day_str|.txt"
 
 
 ; P2
-demodata:"vrvbvg" ; 33
+demodata:"roygbv" ; 31?
+demodata:"vrvbvg" ; 33?
+demodata:"groovyyoyo" ; 55?
 
-;  demodata:"roygbvroygbvroygbv" ; 16
+
+;demodata:"roygbvroygbvroygbv" ; 103
 inputstr:  switch dtype= "demo" 
             ->  split demodata
             ->  split first chop (read.lines (inputfilename))
@@ -58,26 +61,34 @@ part2orig: $ [data][data | tally |values | sum | mul 6 | sub 5 | sub 6 ]
 
 part2: $ [data][
         print("p2: ")
+        ; total is 6* the numbers
+        ; minus 1 times the number of letter (changes)
+        ; minus the loss at the end (=the endloss)
         print(data)
+        print(data | tally )
         thekeys: (data | tally | keys)
         theqty: (data | tally | values)
         ; "roygbv" ==> "rvbgyo"
         thegains: #["r":5,"v":4,"b":3,"g":2,"y":1,"o":0] 
+        diffgains: #["r":0,"v":1,"b":2,"g":3,"y":4,"o":5] 
         ndiffletters: (size thekeys )
-       print(ndiffletters)
+        print(ndiffletters)
  
-        baseline: 6 * ((size data )+1-ndiffletters)
-        extras: 5* (ndiffletters)  ;standard cost for each changever..
+        baseline: 6 * ((sum theqty))
+        
         endloss: min map 0..(ndiffletters-1) [idx] [
                 thegains\[thekeys\[idx]]
                 ]
-        print [baseline extras endloss ndiffletters] 
+        additionalgains: max map 0..(ndiffletters-1) [idx] [
+                diffgains\[thekeys\[idx]]
+                ]
+        extras: neg ndiffletters
+        inspect additionalgains
+        print [baseline additionalgains endloss ] 
 
-        return baseline +extras  - endloss 
-]
+        return baseline + extras- endloss  ]
 ; 6 for all repeated colors (N-1)
 ; then 5p extra for another "red", 4 for extra ...
-
 
 print ["part1: " part1 inputstr]
 print ["part2: " part2 inputstr]
