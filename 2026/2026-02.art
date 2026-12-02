@@ -1,16 +1,22 @@
 #!/bin/arturo  
 year: 2026
 day: 2
-dtype:  "input"; "demo" ; "input"
+dtype:  "demo"; "demo" ; "input"
 
 day_str: pad.with: '0' (to :string day) 2 ; e.g 01
 inputfilename: ~"../data/input|year|_|day_str|.txt"
-demodata:"obbvb" ; 16
+
+
+; P2
+demodata:"vrvbvg" ; 33
+
+;  demodata:"roygbvroygbvroygbv" ; 16
 inputstr:  switch dtype= "demo" 
             ->  split demodata
             ->  split first chop (read.lines (inputfilename))
 
 part1: $[data][
+    print("p1: ")
     ;order: "roygbv"
     posval: #["r":0 "o":1 "y":2 "g":3 "b":4 "v":5 ]
     distmap: #[]
@@ -28,13 +34,12 @@ part1: $[data][
             ]
         ]
     poslist: ["r"] ++ data ; start at red
-    distlist: [] 
-    loop 0..(sub size (poslist) 2) 'idx [
+
+distlist: map 0..(sub size (poslist) 2) 'idx [
         startpos: poslist\[idx]
         endpos: poslist\[idx+1]
-        'nextstep: (distmap\[(startpos ++ endpos)])
-        'distlist ++ @[nextstep]
-        ]
+        (distmap\[(startpos ++ endpos)])
+    ]
     return sum distlist
    ]
    
@@ -48,26 +53,27 @@ part1: $[data][
 ; but they are (in the input, not in the examples) ;-)
 
 ; works but not anymore
-;part2: $ [data][data | tally |values | sum | mul 6 | sub 5 | sub 6 ]
+part2orig: $ [data][data | tally |values | sum | mul 6 | sub 5 | sub 6 ]
+
 
 part2: $ [data][
-print("p2: ")
-thekeys: (data | tally | keys)
-theqty: (data | tally | values)
-; "roygbv" ==> "rvbgyo"
-inspect (thekeys)
-inspect (theqty)
+        print("p2: ")
+        print(data)
+        thekeys: (data | tally | keys)
+        theqty: (data | tally | values)
+        ; "roygbv" ==> "rvbgyo"
+        thegains: #["r":5,"v":4,"b":3,"g":2,"y":1,"o":0] 
+        ndiffletters: (size thekeys )
+       print(ndiffletters)
+ 
+        baseline: 6 * ((size data )+1-ndiffletters)
+        extras: 5* (ndiffletters)  ;standard cost for each changever..
+        endloss: min map 0..(ndiffletters-1) [idx] [
+                thegains\[thekeys\[idx]]
+                ]
+        print [baseline extras endloss ndiffletters] 
 
-thegains: #["r":5,"v":4,"b":3,"g":2,"y":1,"o":0] 
-baseline: 6 * ((size data)-1)
-print "baseline"
-inspect (baseline)
-extras: map ..(size thekeys) [idx] [
-        thegains\(thekeys[idx])* (max [(theqty\(idx) -1) 0] )
-inspect (extras)
-
-return baseline + sum extras 
-        ]
+        return baseline +extras  - endloss 
 ]
 ; 6 for all repeated colors (N-1)
 ; then 5p extra for another "red", 4 for extra ...
@@ -75,3 +81,4 @@ return baseline + sum extras
 
 print ["part1: " part1 inputstr]
 print ["part2: " part2 inputstr]
+print ["part2ORIG (wrong): " part2orig inputstr]
