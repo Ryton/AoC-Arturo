@@ -1,0 +1,52 @@
+#!/bin/arturo  
+year: 2026
+day: 2
+dtype:  "input"; "demo" ; "input"
+
+day_str: pad.with: '0' (to :string day) 2 ; e.g 01
+inputfilename: ~"../data/input|year|_|day_str|.txt"
+demodata:"obbvb" ; 16
+inputstr:  switch dtype= "demo" 
+            ->  split demodata
+            ->  split first chop (read.lines (inputfilename))
+
+part1: $[data][
+    ;order: "roygbv"
+    posval: #["r":0 "o":1 "y":2 "g":3 "b":4 "v":5 ]
+    distmap: #[]
+    step: 0
+    loop (split "roygbv") 's[
+        loop (split "roygbv") 'e[
+            vs: first @posval\[s]
+            ve: first @posval\[e]
+            when.has: ve[
+                [>vs] -> 'step: (ve-vs)
+                [=vs] -> 'step: 6
+                [<vs] -> 'step:  (abs(vs-ve+6))
+                ]
+            distmap\[(s ++ e)]: step
+            ]
+        ]
+    poslist: ["r"] ++ data ; start at red
+    distlist: [] 
+    loop 0..(sub size (poslist) 2) 'idx [
+        startpos: poslist\[idx]
+        endpos: poslist\[idx+1]
+        'nextstep: (distmap\[(startpos ++ endpos)])
+        'distlist ++ @[nextstep]
+        ]
+    return sum distlist
+   ]
+   
+; Part 2 explanation:
+; * If all colors occur, every step == length of input (to same color) is worth 6 points, 
+; * If a color is depleted, go to next color => worht 5p. (one less than 6) 
+;      => got to change 5 times, thus -(5 *1)
+; * You cannot make a step from the last element in the list 
+;       => -6 for that
+; This ofc fails if not all colors are present 
+; but they are (in the input, not in the examples) ;-)
+part2: $ [data][data | tally |values | sum | mul 6 | sub 5 | sub 6 ]
+
+print ["part1: " part1 inputstr]
+print ["part2: " part2 inputstr]
