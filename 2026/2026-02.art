@@ -46,7 +46,32 @@ part1: $[data][
 ;       => -6 for that
 ; This ofc fails if not all colors are present 
 ; but they are (in the input, not in the examples) ;-)
-part2: $ [data][data | tally |values | sum | mul 6 | sub 5 | sub 6 ]
+
+; works but not anymore
+;part2: $ [data][data | tally |values | sum | mul 6 | sub 5 | sub 6 ]
+
+part2: $ [data][
+print("p2: ")
+thekeys: (data | tally | keys)
+theqty: (data | tally | values)
+; "roygbv" ==> "rvbgyo"
+inspect (thekeys)
+inspect (theqty)
+
+thegains: #["r":5,"v":4,"b":3,"g":2,"y":1,"o":0] 
+baseline: 6 * ((size data)-1)
+print "baseline"
+inspect (baseline)
+extras: map ..(size thekeys) [idx] [
+        thegains\(thekeys[idx])* (max [(theqty\(idx) -1) 0] )
+inspect (extras)
+
+return baseline + sum extras 
+        ]
+]
+; 6 for all repeated colors (N-1)
+; then 5p extra for another "red", 4 for extra ...
+
 
 print ["part1: " part1 inputstr]
 print ["part2: " part2 inputstr]
