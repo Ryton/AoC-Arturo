@@ -1,16 +1,16 @@
 #!/bin/arturo  
 year: 2026
 day: 2
-dtype:  "input"; "demo" ; "input"
+dtype:  "demo" ; input"; "demo" ; "input"
 
 day_str: pad.with: '0' (to :string day) 2 ; e.g 01
 inputfilename: ~"../data/input|year|_|day_str|.txt"
 
 
 ; P2
-demodata:"roygbv" ; 31?
-demodata:"vrvbvg" ; 33?
 demodata:"groovyyoyo" ; 55?
+demodata:"vrvbvg" ; 33?
+demodata:"roygbv" ; 31?
 
 
 ;demodata:"roygbvroygbvroygbv" ; 103
@@ -74,7 +74,7 @@ part2: $ [data][
         ndiffletters: (size thekeys )
         print(ndiffletters)
  
-        baseline: 6 * ((sum theqty))
+        baseline: 6 * ((sum theqty )+1-ndiffletters) ; if you go to same letter.
         
         endloss: min map 0..(ndiffletters-1) [idx] [
                 thegains\[thekeys\[idx]]
@@ -82,9 +82,11 @@ part2: $ [data][
         additionalgains: max map 0..(ndiffletters-1) [idx] [
                 diffgains\[thekeys\[idx]]
                 ]
-        extras: neg ndiffletters
+
+        extras: 5*(ndiffletters-1)  ; swapping to optimal next letter.
+        endloss: 0; (6-ndiffletters)
         inspect additionalgains
-        print [baseline additionalgains endloss ] 
+        print [baseline extras endloss ":" baseline + extras - endloss] 
 
         return baseline + extras- endloss  ]
 ; 6 for all repeated colors (N-1)
