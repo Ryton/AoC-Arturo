@@ -8,10 +8,10 @@ inputfilename: ~"../data/input|year|_|day_str|.txt"
 
 
 ; P2
-demodata:"groovyyoyo" ; 55?
-demodata:"vrvbvg" ; 33?
-demodata:"roygbv" ; 31?
 
+demodata:"vrvbvg" ; 33?
+demodata:"groovyyoyo" ; 55?
+demodata:"roygbv" ; 31?
 
 ;demodata:"roygbvroygbvroygbv" ; 103
 inputstr:  switch dtype= "demo" 
@@ -74,21 +74,23 @@ part2: $ [data][
         ndiffletters: (size thekeys )
         print(ndiffletters)
  
-        baseline: 6 * ((sum theqty )+1-ndiffletters) ; if you go to same letter.
+        baseline: 6 * ((sum theqty)+1-ndiffletters) ; if you go to same letter.
         
         endloss: min map 0..(ndiffletters-1) [idx] [
                 thegains\[thekeys\[idx]]
                 ]
+                ; endloss depends on the gap biggest gap between two numbers. if bigger than 1
         additionalgains: max map 0..(ndiffletters-1) [idx] [
                 diffgains\[thekeys\[idx]]
                 ]
 
-        extras: 5*(ndiffletters-1)  ; swapping to optimal next letter.
-        endloss: 0; (6-ndiffletters)
+        extras: 5*(ndiffletters-1)  ; always swapping to optimal next letter if possible (or suffer consequences).
+        endloss:  max @[endloss 6-ndiffletters]
+        
         inspect additionalgains
         print [baseline extras endloss ":" baseline + extras - endloss] 
-
-        return baseline + extras- endloss  ]
+;       6-ndiffletters
+        return baseline + extras- (endloss )  ]
 ; 6 for all repeated colors (N-1)
 ; then 5p extra for another "red", 4 for extra ...
 
