@@ -1,17 +1,19 @@
-#!/bin/arturo  
+#!/usr/bin/env arturo
+
 year: 2026
 day: 2
-dtype:  "input"; "demo" ; "input"
+dtype:  "demo"; "demo" ; "input"
 
 day_str: pad.with: '0' (to :string day) 2 ; e.g 01
 inputfilename: ~"../data/input|year|_|day_str|.txt"
-demodata:"obbvb" ; 16
+demodata: "obbvb" ; 16
+
 inputstr:  switch dtype= "demo" 
             ->  split demodata
             ->  split first chop (read.lines (inputfilename))
 
 part1: $[data][
-    ;order: "roygbv"
+    ;order: "rybryb"
     posval: #["r":0 "o":1 "y":2 "g":3 "b":4 "v":5 ]
     distmap: #[]
     step: 0
@@ -19,11 +21,12 @@ part1: $[data][
         loop (split "roygbv") 'e[
             vs: first @posval\[s]
             ve: first @posval\[e]
-            when.has: ve[
-                [>vs] -> 'step: (ve-vs)
-                [=vs] -> 'step: 6
-                [<vs] -> 'step:  (abs(vs-ve+6))
-                ]
+            when.has: ve [
+                [> vs] -> 'step: (ve - vs)
+                [= vs] -> 'step: 6
+                [< vs] -> 'step: (abs (vs - ve + 6))
+                true -> "shoudnt happen"
+            ]
             distmap\[(s ++ e)]: step
             ]
         ]
@@ -38,6 +41,9 @@ part1: $[data][
     return sum distlist
    ]
    
+
+part2: $ [data][data | prepend "r"| tally |values | sum | mul 6 | sub 5 | sub 6 ]
+
 ; Part 2 explanation:
 ; * If all colors occur, every step == length of input (to same color) is worth 6 points, 
 ; * If a color is depleted, go to next color => worht 5p. (one less than 6) 
@@ -46,7 +52,9 @@ part1: $[data][
 ;       => -6 for that
 ; This ofc fails if not all colors are present 
 ; but they are (in the input, not in the examples) ;-)
-part2: $ [data][data | tally |values | sum | mul 6 | sub 5 | sub 6 ]
+
+part2OLD: $ [data][data | tally |values | sum | mul 6 | sub 5 | sub 6 ]
 
 print ["part1: " part1 inputstr]
 print ["part2: " part2 inputstr]
+print ["part2 (old): " part2OLd inputstr]

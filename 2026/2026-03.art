@@ -1,0 +1,146 @@
+#!/usr/bin/env arturo
+
+;; pseudocode => full grid search = stupid => no maps
+;; sparse search => fail early. => use 4 nested loops?
+
+
+year: 2026
+day: 3
+dtype:  "demo"; "demo" ; "input"
+
+day_str: pad.with: '0' (to :string day) 2 ; e.g 01
+inputfilename: "./input.txt" ;~"../data/input|year|_|day_str|.txt"
+demodata: {#.###
+.##.#
+##.##
+.#.#.
+.##.#}
+ ; nrows, ncols 
+
+inputstr:  switch dtype= "demo" 
+            ->  split.lines demodata
+            ->  split.lines chop read (inputfilename)
+
+
+parse: $[inputstr][
+    nrows: size inputstr
+    ncols: size inputstr\0
+    ;inspect  @[nrows ncols]
+    treelist: []
+    atree: to :char "#"
+    
+    loop 0..(dec nrows) [r][        
+        line: inputstr\[(r)]
+        loop 0..(dec ncols) 'c[
+            ;print [r,c]
+            ;print ["line " line]
+            
+            symb: to :char (line\[(c)])
+            ;inspect symb
+            if (equal? symb atree) [
+                'treelist++ @[@[r,c]]]
+        ]
+    ]
+    ;inspect @["parsed " treelist,nrows, ncols]
+    return @[treelist nrows ncols]
+    ]
+part1: $[TL R C][
+    count: 0
+    keepcorners: []
+    ;inspect @["R" (R) "C" C]
+    ;inspect @["TL" (TL)]
+
+    ;; this is RECTANGLES
+    ;; we need squares only!
+    ;; dumb way
+    loop 0..(R-1) 'rs [
+        loop (rs+1)..(R) 're [
+            loop 0..(C-1) 'cs [    
+                loop (cs+1)..(C) 'ce [
+                    ;print ~"checking |rs|,|re|,|cs|,|ce|" 
+                    ;print (in? TL [rs cs])
+                    ;squares only
+                    if not? (equal? (re-rs) (ce-cs)) -> continue ;; squares only. could be faster but thsi works. & generic for B
+                    if not? (contains? TL @[rs cs]) -> continue
+                    if not? ( contains?  TL @[rs ce]) -> continue
+                    if not? ( contains? TL @[re cs]) -> continue
+                    if not? ( contains? TL @[re ce]) -> continue
+                    ;print ~"corners at |rs|,|re|,|cs|,|ce|" 
+                    'count inc
+                    'keepcorners ++ @[@[rs re cs ce]]
+                    
+                ]]]]
+
+    
+    
+    
+    return keepcorners
+]  
+
+
+
+data: parse inputstr
+;print ["data" data]
+treelist: (data\0)
+nrows: (data\1)
+ncols: (data\2)
+
+
+center: $[R C][return @[to :integer (R-1)/2 to :integer (C-1)/2]]
+centerpoint: center (nrows) (ncols)
+
+print @["centerpoint" centerpoint]
+
+print ["nrows" nrows]
+
+
+part1answ: (part1 treelist nrows ncols)
+
+;inspect part1answ
+print ["part1: " size part1answ]
+;part1answ: 25
+
+part2: $[TL R C][
+    count: 0    
+    p1:0
+    p2:0
+    p3:0
+    p4:0
+    keepcorners: []
+    inspect @["R" (R) "C" C]
+    ;inspect @["TL" (TL)]
+
+    ;; this is RECTANGLES
+    ;; we need squares only!
+    ;; dumb way
+    loop 0..(to :integer (R-1)/2 ) 'rs [
+        loop (0)..(to :integer (C-1)/2) 'cs [
+            
+            p1: @[rs cs] 
+            p2: @[cs (neg 1)+C-rs]  ; mirrored
+            p3: @[(neg 1)+R-cs rs] 
+            p4: @[(neg 1)+R-rs (neg 1)+C-cs] 
+            ;print ~"checking |p1|,|p2|,|p3|,|p4|"
+            
+            if ( all? (map [p1 p2 p3 p4] 'c [contains? keepcorners c])) [
+                        ;print "existing diagonal square"
+                        continue]
+            if not? ( contains? TL p1) -> continue
+            if not? ( contains? TL p2) -> continue
+            if not? ( contains? TL p3) -> continue
+            if not? ( contains? TL p4) -> continue            
+                    ;print ~"corners found" 
+                    'count inc
+                    'keepcorners ++ @[@[p1 p2 p3 p4]]
+                    
+                ]]
+
+    
+    ;inspect @["keepcorners" keepcorners]
+    
+    return @[count keepcorners]
+]  
+p2answ: (first part2 treelist nrows ncols)
+
+inspect p2answ
+print ["part2: " ( size part1answ) "+ " first p2answ ]
