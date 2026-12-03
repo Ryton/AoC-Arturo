@@ -3,12 +3,13 @@
 ; Rectangular grid count
 year: 2026
 day: 3
-dtype:  "input"; "demo" ; "input"
+dtype:  "demo"; "demo" ; "input"
 ;; pseudocode => full grid search = stupid => no maps
 ;; sparse search => fail early. => use 4 nested loops?
+
 ;; bruteforcy works, but SLOW
 ;; can easily be improved, esp part B, by ONY checking the tree points, instead of full grid!
-
+;; x3 by memoise
 
 day_str: pad.with: '0' (to :string day) 2 ; e.g 01
 inputfilename: "./input.txt" ;~"../data/input|year|_|day_str|.txt"
@@ -21,33 +22,68 @@ demodata: {#######
 #######}
  ; nrows, ncols 
 
-inputstr:  switch dtype= "demo" 
+inputstr:  @(switch dtype= "demo" 
             ->  split.lines demodata
-            ->  split.lines chop read (inputfilename)
+            ->  split.lines chop read relative (inputfilename))
 
+inspect (inputstr)
+
+slowisTree: $[r c][
+    line: (inputstr\@[r])
+    return (line\@[c] = atree)
+    ]
 
 parse: $[inputstr][
     nrows: size inputstr
     ncols: size inputstr\0
     ;inspect  @[nrows ncols]
     treelist: []
+
     atree: to :char "#"
     
     loop 0..(dec nrows) [r][        
-        line: inputstr\[(r)]
+        ;line: inputstr\[(r)]
         loop 0..(dec ncols) 'c[
             ;print [r,c]
             ;print ["line " line]
             
-            symb: to :char (line\[(c)])
+            ;symb: to :char (line\[(c)])
             ;inspect symb
-            if (equal? symb atree) [
-                'treelist++ @[@[r,c]]]
+            ;if (equal? symb atree) [
+            if (slowisTree r c) [
+                'treelist++ @[@[r,c]]
+                ]
         ]
     ]
     ;inspect @["parsed " treelist,nrows, ncols]
     return @[treelist nrows ncols]
     ]
+
+data: parse inputstr
+;print ["data" data]
+treelist: (data\0)
+nrows: (data\1)
+ncols: (data\2)
+
+
+atree: "#"
+coord2str: $[r c] [(to :string r) ++ "_" ++ (to :string  c)]
+
+
+isTree: $.memoize[r c] [(TreeAtStrCoords coord2str r c)]
+
+
+
+coordstringlist: (map treelist [el] [ (to :string first el) ++ "_" ++ (to :string  last el)    ])
+
+inspect coordstringlist
+TreeAtStrCoords: $.memoize[str][
+    in? str coordstringlist
+    ]
+
+inspect @["test Istree? " (TreeAtStrCoords coordstringlist 1 1)]
+      
+
 part1: $[TL R C][
     count: 0
     keepcorners: []
@@ -67,34 +103,24 @@ part1: $[TL R C][
                 re: rs+ dxy
                 ce: cs+ dxy
                 if any? [(re>C) (ce>C)] -> continue
-                if not? (contains? TL @[rs cs]) -> continue
-                if not? ( contains? TL @[re cs]) -> continue
-                    ;print ~"checking |rs|,|re|,|cs|,|ce|" 
-                    ;print (in? TL [rs cs])
-                    ;squares only
-                    if not? (equal? (re-rs) (ce-cs)) -> continue ;; squares only. could be faster but thsi works. & generic for B
-                    if not? ( contains? TL @[re ce]) -> continue
-                    if not? ( contains?  TL @[rs ce]) -> continue
+                if not? (isTree rs cs) -> continue
+                if not? (isTree re cs) -> continue
+                if not? (isTree re ce) -> continue
+                ;squares only
+                if not? (equal? (re-rs) (ce-cs)) -> continue ;; squares only. could be faster to only check the pairs, but thsi works. & generic for B
                 
-                    ;print ~"corners at |rs|,|re|,|cs|,|ce|" 
-                    'count inc
-                    'keepcorners ++ @[@[rs re cs ce]]
+                print ~"corners at |rs|,|re|,|cs|,|ce|" 
+                'count inc
+                ;'keepcorners ++ @[@[rs re cs ce]]
                     
                 ;]
             ]
         ]
     ]
     
-    return keepcorners
+    return (count) ; keepcorners
 ]  
 
-
-
-data: parse inputstr
-;print ["data" data]
-treelist: (data\0)
-nrows: (data\1)
-ncols: (data\2)
 
 
 ;center: $[R C][return @[to :integer (R-1)/2 to :integer (C-1)/2]]
@@ -104,9 +130,8 @@ ncols: (data\2)
 
 print ["nrows" nrows]
 
-
-;part1answ: (part1 treelist nrows ncols)
-;print ["part1: " size part1answ]
+part1answ: (part1 treelist nrows ncols)
+print ["part1: "  part1answ]
 
 ;inspect part1answ
 ;part1answ: 25
@@ -125,8 +150,9 @@ part2: $[TL R C][
             print ~"P2 checking |rs|,|cs|" 
             
             p1: @[rs cs]
-                    
-            if not? ( contains? TL p1) -> continue
+            
+            ;if not? ( contains? TL p1) -> continue
+                    if not? isTree (first p1 last  p1 )  -> continue
             loop (0)..(R) 'da [
                 loop (0)..(C) 'db [
                     if (all? @[(da)=0 (db)=0]) -> continue
@@ -137,20 +163,24 @@ part2: $[TL R C][
                     p2b: cs+db
                     p2: @[p2a p2b]  ; mirrored
             ;print ~"checking p2 |p2|"
+
                     if (any? @[(p2a)<0 (p2a)>C (p2a)<0 (p2b)>C]) -> continue
-                    if not? ( contains? TL p2) -> continue
+                    if not? isTree (p2a p2b )  -> continue
+                    ;if not? ( contains? TL p2) -> continue
                     p3a: (rs+da)+db
                     p3b: (cs+db)-da
                     p3: @[p3a p3b ]  ; mirrored
                     if (any? @[(p3a)<0 (p3a)>(C-1) (p3b)<0 (p3b)>(C-1)]) -> continue
-            ;print ~"checking p3 |p3|"
-                    if not? ( contains? TL p3) -> continue
+                    ;if not? ( contains? TL p3) -> continue
+                    if not? isTree (p3a p3b )  -> continue
                     p4a: (rs+db)
                     p4b: (cs-da)
                     p4: @[p4a p4b]  ; mirrored
                     if (any? @[(p4a)<0 (p4a)>(C-1) (p4b)<0 (p4b)>(C-1)]) -> continue
             ;print ~"checking p4 |p4|"
-                    if not? ( contains? TL p4) -> continue
+                    ;if not? ( contains? TL p4) -> continue
+
+                    if not? isTree (p4a p4b )  -> continue
                     
                     ;if ( all? (map [p1 p2 p3 p4] 'c [contains? keepcorners c])) [
                                 ;print "existing diagonal square"
@@ -164,7 +194,6 @@ part2: $[TL R C][
             ]]                    
                 ]
                 ]
-
     
     ;inspect @["keepcorners" keepcorners]
     

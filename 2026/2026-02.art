@@ -116,13 +116,6 @@ part1: $[data][
     posval: #["r":0 "o":1 "y":2 "g":3 "b":4 "v":5 ]
     distmap: #[]
     step: 0
-    distmap: #.raw flatten map cols 's -> map cols 'e [
-    vs: posval\[s]
-    ve: posval\[e]
-    @[s ++ e, (vs = ve)? -> 6 -> (6 + ve - vs) % 6]
-]
-
-
 OBSOLETEloopyapproach: {
     loop (split "roygbv") 's[
         loop (split "roygbv") 'e[
@@ -138,14 +131,22 @@ OBSOLETEloopyapproach: {
             ]
         ]
     }
-
+v2:{    
+    distmap: #.raw flatten map cols 's -> map cols 'e [
+    vs: posval\[s]
+    ve: posval\[e]
+    @[s ++ e, (vs = ve)? -> 6 -> (6 + ve - vs) % 6]
+]
 distmap: #.raw flatten map cols 's -> map cols 'e [
         vs: posval\[s]
         ve: posval\[e]
         @[s ++ e, (vs = ve)? -> 6 -> (6 + ve - vs) % 6]
         ]
 
-v2: {
+
+}
+
+
         basedistance: function [s e][
         vs: posval\[s]
         ve: posval\[e]
@@ -154,7 +155,6 @@ v2: {
         keys: flatten map cols 's -> map cols 'e -> s ++ e
         vals: flatten map cols 's -> map cols 'e -> basedistance s e
         distmap: #.raw flatten couple keys vals
-}
 
     poslist: ["r"] ++ data ; start at red
     distlist: [] 
