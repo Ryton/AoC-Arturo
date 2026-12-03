@@ -1,20 +1,24 @@
 #!/usr/bin/env arturo
 
-;; pseudocode => full grid search = stupid => no maps
-;; sparse search => fail early. => use 4 nested loops?
-
-
+; Rectangular grid count
 year: 2026
 day: 3
-dtype:  "demo"; "demo" ; "input"
+dtype:  "input"; "demo" ; "input"
+;; pseudocode => full grid search = stupid => no maps
+;; sparse search => fail early. => use 4 nested loops?
+;; bruteforcy works, but SLOW
+;; can easily be improved, esp part B, by ONY checking the tree points, instead of full grid!
+
 
 day_str: pad.with: '0' (to :string day) 2 ; e.g 01
 inputfilename: "./input.txt" ;~"../data/input|year|_|day_str|.txt"
-demodata: {#.###
-.##.#
-##.##
-.#.#.
-.##.#}
+demodata: {#######
+#######
+#######
+#######
+#######
+#######
+#######}
  ; nrows, ncols 
 
 inputstr:  switch dtype= "demo" 
@@ -54,25 +58,32 @@ part1: $[TL R C][
     ;; we need squares only!
     ;; dumb way
     loop 0..(R-1) 'rs [
-        loop (rs+1)..(R) 're [
+        ;loop (rs+1)..(R) 're [
             loop 0..(C-1) 'cs [    
-                loop (cs+1)..(C) 'ce [
+            ;    loop (cs+1)..(C) 'ce [
+            print ~"P1 checking |rs|,|cs|" 
+            
+            loop 0..(C) 'dxy [ 
+                re: rs+ dxy
+                ce: cs+ dxy
+                if any? [(re>C) (ce>C)] -> continue
+                if not? (contains? TL @[rs cs]) -> continue
+                if not? ( contains? TL @[re cs]) -> continue
                     ;print ~"checking |rs|,|re|,|cs|,|ce|" 
                     ;print (in? TL [rs cs])
                     ;squares only
                     if not? (equal? (re-rs) (ce-cs)) -> continue ;; squares only. could be faster but thsi works. & generic for B
-                    if not? (contains? TL @[rs cs]) -> continue
-                    if not? ( contains?  TL @[rs ce]) -> continue
-                    if not? ( contains? TL @[re cs]) -> continue
                     if not? ( contains? TL @[re ce]) -> continue
+                    if not? ( contains?  TL @[rs ce]) -> continue
+                
                     ;print ~"corners at |rs|,|re|,|cs|,|ce|" 
                     'count inc
                     'keepcorners ++ @[@[rs re cs ce]]
                     
-                ]]]]
-
-    
-    
+                ;]
+            ]
+        ]
+    ]
     
     return keepcorners
 ]  
@@ -86,61 +97,78 @@ nrows: (data\1)
 ncols: (data\2)
 
 
-center: $[R C][return @[to :integer (R-1)/2 to :integer (C-1)/2]]
-centerpoint: center (nrows) (ncols)
+;center: $[R C][return @[to :integer (R-1)/2 to :integer (C-1)/2]]
+;centerpoint: center (nrows) (ncols)
 
-print @["centerpoint" centerpoint]
+;print @["centerpoint" centerpoint]
 
 print ["nrows" nrows]
 
 
-part1answ: (part1 treelist nrows ncols)
+;part1answ: (part1 treelist nrows ncols)
+;print ["part1: " size part1answ]
 
 ;inspect part1answ
-print ["part1: " size part1answ]
 ;part1answ: 25
 
 part2: $[TL R C][
     count: 0    
-    p1:0
-    p2:0
-    p3:0
-    p4:0
     keepcorners: []
-    inspect @["R" (R) "C" C]
+    ;inspect @["R" (R) "C" C]
     ;inspect @["TL" (TL)]
 
     ;; this is RECTANGLES
     ;; we need squares only!
     ;; dumb way
-    loop 0..(to :integer (R-1)/2 ) 'rs [
-        loop (0)..(to :integer (C-1)/2) 'cs [
+    loop 0..(R-1) 'rs [
+        loop (0)..(C-1) 'cs [
+            print ~"P2 checking |rs|,|cs|" 
             
-            p1: @[rs cs] 
-            p2: @[cs (neg 1)+C-rs]  ; mirrored
-            p3: @[(neg 1)+R-cs rs] 
-            p4: @[(neg 1)+R-rs (neg 1)+C-cs] 
-            ;print ~"checking |p1|,|p2|,|p3|,|p4|"
-            
-            if ( all? (map [p1 p2 p3 p4] 'c [contains? keepcorners c])) [
-                        ;print "existing diagonal square"
-                        continue]
-            if not? ( contains? TL p1) -> continue
-            if not? ( contains? TL p2) -> continue
-            if not? ( contains? TL p3) -> continue
-            if not? ( contains? TL p4) -> continue            
-                    ;print ~"corners found" 
-                    'count inc
-                    'keepcorners ++ @[@[p1 p2 p3 p4]]
+            p1: @[rs cs]
                     
-                ]]
+            if not? ( contains? TL p1) -> continue
+            loop (0)..(R) 'da [
+                loop (0)..(C) 'db [
+                    if (all? @[(da)=0 (db)=0]) -> continue
+                    if ((db)=0) -> continue
+
+             ;print ~"checking da |da|, db |db|,"
+                    p2a: rs+da 
+                    p2b: cs+db
+                    p2: @[p2a p2b]  ; mirrored
+            ;print ~"checking p2 |p2|"
+                    if (any? @[(p2a)<0 (p2a)>C (p2a)<0 (p2b)>C]) -> continue
+                    if not? ( contains? TL p2) -> continue
+                    p3a: (rs+da)+db
+                    p3b: (cs+db)-da
+                    p3: @[p3a p3b ]  ; mirrored
+                    if (any? @[(p3a)<0 (p3a)>(C-1) (p3b)<0 (p3b)>(C-1)]) -> continue
+            ;print ~"checking p3 |p3|"
+                    if not? ( contains? TL p3) -> continue
+                    p4a: (rs+db)
+                    p4b: (cs-da)
+                    p4: @[p4a p4b]  ; mirrored
+                    if (any? @[(p4a)<0 (p4a)>(C-1) (p4b)<0 (p4b)>(C-1)]) -> continue
+            ;print ~"checking p4 |p4|"
+                    if not? ( contains? TL p4) -> continue
+                    
+                    ;if ( all? (map [p1 p2 p3 p4] 'c [contains? keepcorners c])) [
+                                ;print "existing diagonal square"
+                    ;            continue]
+                            ;print ~"corners found"
+                            ;print ~" at |p1|,|p2|,|p3|,|p4|"
+                     
+                            'count inc
+                            ;'keepcorners ++ @[@[p1 p2 p3 p4]]
+
+            ]]                    
+                ]
+                ]
 
     
     ;inspect @["keepcorners" keepcorners]
     
-    return @[count keepcorners]
-]  
-p2answ: (first part2 treelist nrows ncols)
-
-inspect p2answ
-print ["part2: " ( size part1answ) "+ " first p2answ ]
+    return count 
+] 
+p2answ: ( part2 treelist nrows ncols)
+print ["part2: " p2answ ]
