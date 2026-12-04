@@ -3,7 +3,7 @@
 ; Rectangular grid count
 year: 2026
 day: 3
-dtype:  "demo"; "demo" ; "input"
+dtype:  "input"; "demo" ; "input"
 ;; pseudocode => full grid search = stupid => no maps
 ;; sparse search => fail early. => use 4 nested loops?
 
@@ -59,12 +59,17 @@ parse: $[inputstr][
     return @[treelist nrows ncols]
     ]
 
+
+t0: benchmark.get [
 data: parse inputstr
+]
 ;print ["data" data]
 treelist: (data\0)
 nrows: (data\1)
 ncols: (data\2)
-
+print @["nrows ncols" nrows ncols]
+;nrows: size data
+;ncols: size data\0
 
 atree: "#"
 coord2str: $[r c] [(to :string r) ++ "_" ++ (to :string  c)]
@@ -81,7 +86,7 @@ TreeAtStrCoords: $.memoize[str][
     in? str coordstringlist
     ]
 
-inspect @["test Istree? " (TreeAtStrCoords coordstringlist 1 1)]
+;inspect @["test Istree? " (TreeAtStrCoords coordstringlist 1 1)]
       
 
 part1: $[TL R C][
@@ -97,7 +102,7 @@ part1: $[TL R C][
         ;loop (rs+1)..(R) 're [
             loop 0..(C-1) 'cs [    
             ;    loop (cs+1)..(C) 'ce [
-            print ~"P1 checking |rs|,|cs|" 
+            ;print ~"P1 checking |rs|,|cs|" 
             
                 loop 0..(C) 'dxy [ 
                     re: rs+ dxy
@@ -109,7 +114,7 @@ part1: $[TL R C][
                     ;squares only
                     if not? (equal? (re-rs) (ce-cs)) -> continue ;; squares only. could be faster to only check the pairs, but thsi works. & generic for B
                     
-                    print ~"corners at |rs|,|re|,|cs|,|ce|" 
+                    ;print ~"corners at |rs|,|re|,|cs|,|ce|" 
                     'count inc
                     ;'keepcorners ++ @[@[rs re cs ce]]
                     
@@ -130,13 +135,15 @@ part1: $[TL R C][
 
 print ["nrows" nrows]
 
-part1answ: (part1 treelist nrows ncols)
+t1: benchmark.get [
+part1answ: (part1 (treelist) (nrows) (ncols))
 print ["part1: "  part1answ]
+]
 
 ;inspect part1answ
 ;part1answ: 25
 
-part2: $[TL R C][
+part2SLOW: $[TL R C][
     count: 0    
     keepcorners: []
     ;inspect @["R" (R) "C" C]
@@ -152,7 +159,7 @@ part2: $[TL R C][
             p1: @[rs cs]
             
             ;if not? ( contains? TL p1) -> continue
-                    if not? isTree (first p1 last  p1 )  -> continue
+            if not? isTree (first p1 last  p1 )  -> continue
             loop (0)..(R) 'da [
                 loop (0)..(C) 'db [
                     if (all? @[(da)=0 (db)=0]) -> continue
@@ -199,5 +206,99 @@ part2: $[TL R C][
     
     return count 
 ] 
-p2answ: ( part2 treelist nrows ncols)
-print ["part2: " p2answ ]
+
+part2FAST: $[TL R C][
+    count: 0    
+    keepcorners: []
+    ;inspect @["R" (R) "C" C]
+    ;inspect @["TL" (TL)]
+
+    ;; this is RECTANGLES
+    ;; we need squares only!
+    ;; dumb way
+    rs: 0
+    cs: 0
+    enumerate.with: 'idx TL 'el[
+        'rs:  (first el)
+        'cs: (last el)
+        if ( el = (last TL))  -> continue
+
+    ;loop 0..(R-1) 'rs [
+    ;    loop (0)..(C-1) 'cs [
+            print ~"P2 checking |rs|,|cs|"        
+            p1: (el)
+            if (not? (isTree rs cs ))  -> continue
+            loop idx.. (dec size TL) 'idx2 [
+                p2: (TL\[(idx2)])
+                if (not? (isTree (first p2) (last p2)))  -> continue
+                da: (first p2) - rs
+                db: (last p2) - cs
+                if (all? @[(da)=0 (db)=0]) -> continue
+                if ((db)=0) -> continue
+
+             ;print ~"checking da |da|, db |db|,"
+                    p3a: (rs+da)+db
+                    p3b: (cs+db)-da
+                    p3: @[p3a p3b ]  ; mirrored
+                    if (any? @[(p3a)<0 (p3a)>(C-1) (p3b)<0 (p3b)>(C-1)]) -> continue
+                    ;if not? ( contains? TL p3) -> continue
+                    if not? isTree (p3a p3b )  -> continue
+                    p4a: (rs+db)
+                    p4b: (cs-da)
+                    p4: @[p4a p4b]  ; mirrored
+                    if (any? @[(p4a)<0 (p4a)>(C-1) (p4b)<0 (p4b)>(C-1)]) -> continue
+            ;loop (0)..(R) 'da [
+            ;   loop (0)..(C) 'db [
+                    if (all? @[(da)=0 (db)=0]) -> continue
+                    if ((db)=0) -> continue
+
+             ;print ~"checking da |da|, db |db|,"
+                    p2a: rs+da 
+                    p2b: cs+db
+                    p2: @[p2a p2b]  ; mirrored
+            ;print ~"checking p2 |p2|"
+
+                    if (any? @[(p2a)<0 (p2a)>C (p2a)<0 (p2b)>C]) -> continue
+                    if not? isTree (p2a p2b )  -> continue
+                    ;if not? ( contains? TL p2) -> continue
+                    p3a: (rs+da)+db
+                    p3b: (cs+db)-da
+                    p3: @[p3a p3b ]  ; mirrored
+                    if (any? @[(p3a)<0 (p3a)>(C-1) (p3b)<0 (p3b)>(C-1)]) -> continue
+                    ;if not? ( contains? TL p3) -> continue
+                    if not? isTree (p3a p3b )  -> continue
+                    p4a: (rs+db)
+                    p4b: (cs-da)
+                    p4: @[p4a p4b]  ; mirrored
+                    if (any? @[(p4a)<0 (p4a)>(C-1) (p4b)<0 (p4b)>(C-1)]) -> continue
+            ;print ~"checking p4 |p4|"
+                    ;if not? ( contains? TL p4) -> continue
+
+                    if not? isTree (p4a p4b )  -> continue
+                    
+                    ;if ( all? (map [p1 p2 p3 p4] 'c [contains? keepcorners c])) [
+                                ;print "existing diagonal square"
+                    ;            continue]
+                            ;print ~"corners found"
+                            ;print ~" at |p1|,|p2|,|p3|,|p4|"
+                     
+                            'count inc
+                            ;'keepcorners ++ @[@[p1 p2 p3 p4]]
+
+            ]]                    
+    
+    ;inspect @["keepcorners" keepcorners]
+    
+    return count 
+] 
+
+t2: benchmark.get  [
+p2slansw: ( part2SLOW (treelist) (nrows) (ncols))
+print ["part2 (slow): " p2slansw ]
+]
+t3: "skipped"
+;t3: benchmark.get  [
+;p2fansw: ( part2FAST (treelist) (nrows) (ncols))
+;print ["part2 (fast): " p2fansw ]
+;]
+print(~"Time to solve (|dtype|): \n |year|\\|day|a) |t1| \n |year|\\|day|b) (slow) |t2| \n |year|\\|day|b) (fast) |t3| ")

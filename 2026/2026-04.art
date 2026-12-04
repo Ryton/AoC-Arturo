@@ -45,10 +45,16 @@ part12: $[data][
     return totalsum ; keepcorners
 ]  
 
+t0: benchmark.get [
 dataA: parseA inputstr
+dataB: parseB inputstr
+]
+t1: benchmark.get [
 part1answ: (part12 dataA)
 print ["part1: "  part1answ]
-
-dataB: parseB inputstr
+ ]
+t2: benchmark.get  [
 part2answ: (part12 dataB)
 print ["part2: "  part2answ]
+]
+print(~"Time to solve: \n |year|\\|day|a) |t2| \n |year|\\|day|b) |t1| (parsing) |t0|")
