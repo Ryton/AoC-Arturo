@@ -99,19 +99,19 @@ part1: $[TL R C][
             ;    loop (cs+1)..(C) 'ce [
             print ~"P1 checking |rs|,|cs|" 
             
-            loop 0..(C) 'dxy [ 
-                re: rs+ dxy
-                ce: cs+ dxy
-                if any? [(re>C) (ce>C)] -> continue
-                if not? (isTree rs cs) -> continue
-                if not? (isTree re cs) -> continue
-                if not? (isTree re ce) -> continue
-                ;squares only
-                if not? (equal? (re-rs) (ce-cs)) -> continue ;; squares only. could be faster to only check the pairs, but thsi works. & generic for B
-                
-                print ~"corners at |rs|,|re|,|cs|,|ce|" 
-                'count inc
-                ;'keepcorners ++ @[@[rs re cs ce]]
+                loop 0..(C) 'dxy [ 
+                    re: rs+ dxy
+                    ce: cs+ dxy
+                    if any? [(re>C) (ce>C)] -> continue
+                    if not? (isTree rs cs) -> continue
+                    if not? (isTree re cs) -> continue
+                    if not? (isTree re ce) -> continue
+                    ;squares only
+                    if not? (equal? (re-rs) (ce-cs)) -> continue ;; squares only. could be faster to only check the pairs, but thsi works. & generic for B
+                    
+                    print ~"corners at |rs|,|re|,|cs|,|ce|" 
+                    'count inc
+                    ;'keepcorners ++ @[@[rs re cs ce]]
                     
                 ;]
             ]

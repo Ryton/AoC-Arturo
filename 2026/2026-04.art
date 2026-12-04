@@ -1,0 +1,54 @@
+#!arturo
+;; pseudocode
+year: 2026
+day: 4
+dtype:  "input"; "demo" ; "input"
+inputfilename: "./input.txt"
+demodata: {rgbrgbrgbr
+?rv
+o??v???y
+??bg?v??
+??b?????
+???
+}
+
+inputstr:  (switch dtype= "demo" 
+            ->  demodata
+            ->  (read relative inputfilename)
+            )
+
+
+parseA: $[inputstr][
+    return ( chop split.lines  inputstr)
+]
+parseB: $[inputstr][
+    return @[(join chop  split.lines inputstr)]
+]
+
+part12: $[data][
+    totalsum:0
+    loop data 'w [
+        a: #[]
+        t: size w
+        loop (1..(max @[1 (dec size w)])) 'len [
+            a: values (gather.with: 'i (w) 'x [i%(len)])
+            b: map a 'cell [( replace (join cell)  "?" "")]
+            c: (map b 'cell [(size tally cell)<2])  
+            if (all? c) [ 't: (len)
+            break
+            ;print [~"period |t| is a solution"]
+            ]
+        ] 
+        ;print [~"word |w|: period is |t|"]
+                'totalsum: (totalsum + t)
+    ]
+    return totalsum ; keepcorners
+]  
+
+dataA: parseA inputstr
+part1answ: (part12 dataA)
+print ["part1: "  part1answ]
+
+dataB: parseB inputstr
+part2answ: (part12 dataB)
+print ["part2: "  part2answ]
