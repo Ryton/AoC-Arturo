@@ -1,0 +1,166 @@
+#!arturo
+;; pseudocode
+year: 2026
+day: 5
+dtype:  "demo"; "demo" ; "input"
+inputfilename: "./input_d5.txt"
+demodata: {[9] [*9] [/2] [1->9] [oct] [bksp]
+}
+
+safeint: $[s][to :integer "0"++s]
+
+
+;[A]: When pressed, appends A to the displayed value. (If the displayed value was 0, it is replaced with A instead.) So, if the screen currently shows 0, pushing [3] once would change the value to 3, and pushing it a second time would change the value to 33.
+;; a -> ++ a
+
+;[*A]: When pressed, multiplies the displayed value by A. If the screen currently shows 0, pushing [*11] once would leave the value as 0; if the screen currently shows 123, pushing [*11] would change the value to 1353.
+
+;[/A]: When pressed, divides the displayed value by A, rounded down. If the screen currently shows 118, pushing [/7] would change the value to 16; pushing [/7] again would change the value to 2.
+;[A->B]: When pressed, replaces all instances of A in the displayed value with B. If the screen currently shows 101, pushing [1->8] would change the value to 808. If the screen currently shows 0, pushing [0->8] would change the value to 8.
+; use the normal `replace` function directly instead of redefining `->`
+;[oct]: When pressed, replaces the displayed value with the digits of its octal representation. If the screen currently shows 123, pushing [oct] would change the value to 173; pushing [oct] a second time would change the value to 255.
+reverseoct: $[a] [to :string sum map.with: 'i (reverse split a) 'num [ (pow 8 i )* (safeint num)] ]     
+
+oct: $[a] [
+    left: a
+    stored: ""
+    unitval: (reverse map (0..9) 'nr [pow 8 nr])
+    ;print unitval
+
+    loop unitval 'n [
+        ;print(n)
+        [q,r]: left /% n 
+        r: (left % (n))
+        sub 'left (q * n)
+        append 'stored (to :string q)
+        ;if (q<9 ) [ append 'stored q ] 
+    ]
+    ; [134217728 16777216 2097152 262144 32768 4096 512 64 8 1] :block 
+ return to :integer stored
+] 
+
+
+
+; print  ["a"(applycommand 1234 "[5]")]
+; print  ["b "(applycommand 208 "[0->9]")]
+; print  ["c"(applycommand 173 "[oct]")]
+; print  ["d" (applycommand 123 "[bksp]")]
+
+ inputstr: switch dtype= "demo" 
+           ->  split.by: " " demodata
+            ->  split.by: " " (read relative inputfilename)
+            
+
+parseA: $[inputstr][(split.by: " " inputstr    ) ]
+parseB: $[inputstr][
+    return @[(join chop  split.lines inputstr)]
+]
+parsed: (parseA inputstr)
+;inspect @["commandlist " parsed] 
+
+applycommand: $[nr command][
+
+;print [" "]
+;print ["DEBUG:" command]
+;print ["TYPE:" (type command)]
+;print ["EQUAL?" (equal? (to :string command) "[1->9]")]
+;inspect command
+    cmd: strip (to :string command)  ;; no clue why this is needed, but it works with, fails w/o!
+    ;inspect ["(cmd) " ((cmd))]
+    if ((cmd) = "[0->9]") [ return (safeint (replace (to :string nr) "0" "9")) ]
+    if ((cmd) = "[1->9]") [ return (safeint (replace (to :string nr) "1" "9")) ]
+
+    if ((cmd) = "[bksp]") [ return (nr / 10) ]
+    if ((cmd) = "[5]") [ return ((nr * 10) + 5) ]
+    if ((cmd) = "[9]") [ return ((nr * 10) + 9) ]
+    if ((cmd) = "[3]") [ return ((nr * 10) + 3) ]
+    if ((cmd) = "[*6]") [ return (nr * 6) ]
+    if ((cmd) = "[*9]") [ return (nr * 9) ]
+    if ((cmd) = "[*7]") [ return (nr * 7) ]
+    if ((cmd) = "[/2]") [ return (nr / 2) ]
+    if ((cmd) = "[/3]") [ return (nr / 3) ]
+    if ((cmd) = "[oct]") [ return (oct nr) ]
+
+    print ["command not found:" nr (cmd)]
+    0/0
+]
+
+
+part1: $[data startvalue maxvalue][
+    tot: 0
+    maxlen: 3 ; 3
+    loop 0..maxlen 'len [
+
+        opts: (permutate .repeated .by: (len)  (parsed))
+        ;inspect @["opts " (opts)]
+        ;current: 0
+        reachable: [0]
+        result: 0
+        loop opts 'commandlist [
+            result: startvalue
+    
+            loop (commandlist) 'command [ 
+
+                    result: (applycommand result command)
+                    if (result > maxvalue) -> continue
+                    ;print (not? (in? result (reachable)))
+                    if (not? (in? result (reachable))) [
+                        print ~"new |result|"
+                        'reachable ++ @[(result) ] 
+                        ] 
+                ]
+                
+        ]
+        inspect reachable 
+        ]
+
+
+    ;reachable: ["1" "3" "2" "3" "4"]
+    tot:  sum reachable
+        
+    return reachable; tot ; keepcorners
+]  
+
+part2: $[data maxvalue][
+    tot: 0
+    reachable: part1 data 0 maxvalue
+    print sum(reachable)
+    prevlen: 0
+    currlen: size reachable
+    while [(currlen > prevlen)] [
+        print(~"cycle |prevlen| -> |currlen|")
+        prevlen: (currlen)
+        nextreachable: (reachable)
+        loop reachable 'nr [
+            loop parsed 'commandlist [
+            ;print [~"applying |commandlist| to |nr|"]
+                result: (applycommand (nr) (commandlist))
+                if (result > maxvalue) -> continue
+
+                if (not? (in? result (reachable))) [
+                    ;print ~"new result: |result|"
+                    'nextreachable ++ @[(result) ] 
+                    ] 
+            ]
+        ] 
+        reachable: (nextreachable)
+        currlen: size reachable
+        ]
+    return sum reachable ; keepcorners
+]  
+
+t0: "not"
+t1: "not"
+t1: benchmark.get [
+    part1answ: (sum (part1 parsed 0 999999))
+    print ["part1: "  part1answ]
+ ]
+
+t2: benchmark.get  [
+part2answ: (part2 parsed 9999)
+;; 657046 too low!
+
+;; answer for test 35332647
+print ["part2: "  part2answ]
+]
+print(~"Time to solve: \n |year|\\|day|a) |t2| \n |year|\\|day|b) |t1| (parsing) |t0|")

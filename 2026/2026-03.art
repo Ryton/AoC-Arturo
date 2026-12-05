@@ -24,13 +24,16 @@ demodata: {#######
 
 inputstr:  @(switch dtype= "demo" 
             ->  split.lines demodata
-            ->  split.lines chop read relative (inputfilename))
+            ->  chop read.lines relative (inputfilename))
 
-inspect (inputstr)
+;inspect (inputstr)
 
 slowisTree: $[r c][
-    line: (inputstr\@[r])
-    return (line\@[c] = atree)
+    atree: to :char "#"
+    row: get (inputstr) (r)
+    ;inspect @["line" line]
+    ;inspect @[(get row c)]
+    return equal? (get row c) atree 
     ]
 
 parse: $[inputstr][
@@ -50,13 +53,12 @@ parse: $[inputstr][
             ;symb: to :char (line\[(c)])
             ;inspect symb
             ;if (equal? symb atree) [
-            if (slowisTree r c) [
-                'treelist++ @[@[r,c]]
-                ]
+            if (slowisTree (r) (c)) ['treelist ++ @[@[(r) (c)]]]
+                
         ]
     ]
     ;inspect @["parsed " treelist,nrows, ncols]
-    return @[treelist nrows ncols]
+    return @[(treelist) nrows ncols]
     ]
 
 
@@ -71,18 +73,25 @@ print @["nrows ncols" nrows ncols]
 ;nrows: size data
 ;ncols: size data\0
 
-atree: "#"
+print size treelist
+
+;print" deliberate break"
+;0/0 ; divide by 0
+
 coord2str: $[r c] [(to :string r) ++ "_" ++ (to :string  c)]
 
 
-isTree: $.memoize[r c] [(TreeAtStrCoords coord2str r c)]
+isTree: $.memoize[r c][
+    if any? @[(r)<0 (r)>(nrows-1) (c)<0 (c)>(ncols-1)] -> return false
+    return (TreeAtStrCoords coord2str r c)
+]
 
-
-
+;inspect treelist
 coordstringlist: (map treelist [el] [ (to :string first el) ++ "_" ++ (to :string  last el)    ])
 
-inspect coordstringlist
-TreeAtStrCoords: $.memoize[str][
+;inspect coordstringlist
+
+TreeAtStrCoords: $[str][
     in? str coordstringlist
     ]
 
@@ -143,6 +152,12 @@ print ["part1: "  part1answ]
 ;inspect part1answ
 ;part1answ: 25
 
+
+k: $[pt][
+    (to :string first pt) ++ "_" ++ (to :string last pt)
+]
+
+
 part2SLOW: $[TL R C][
     count: 0    
     keepcorners: []
@@ -153,15 +168,16 @@ part2SLOW: $[TL R C][
     ;; we need squares only!
     ;; dumb way
     loop 0..(R-1) 'rs [
+            print ~"P2 (slow) checking row : |rs|"
         loop (0)..(C-1) 'cs [
-            print ~"P2 checking |rs|,|cs|" 
+            ;print ~"P2 (slow) checking point 1: |rs|,|cs|" 
             
             p1: @[rs cs]
             
             ;if not? ( contains? TL p1) -> continue
             if not? isTree (first p1 last  p1 )  -> continue
-            loop (0)..(R) 'da [
-                loop (0)..(C) 'db [
+            loop (0)..(R-1) 'da [
+                loop (0)..(C-1) 'db [
                     if (all? @[(da)=0 (db)=0]) -> continue
                     if ((db)=0) -> continue
 
@@ -171,19 +187,19 @@ part2SLOW: $[TL R C][
                     p2: @[p2a p2b]  ; mirrored
             ;print ~"checking p2 |p2|"
 
-                    if (any? @[(p2a)<0 (p2a)>C (p2a)<0 (p2b)>C]) -> continue
-                    if not? isTree (p2a p2b )  -> continue
+                    if (any? @[(p2a)<0 (p2a)>(C-1) (p2b)<0 (p2b)>(C-1)]) -> continue
+                    ;if not? isTree (p2a p2b )  -> continue
                     ;if not? ( contains? TL p2) -> continue
                     p3a: (rs+da)+db
                     p3b: (cs+db)-da
                     p3: @[p3a p3b ]  ; mirrored
-                    if (any? @[(p3a)<0 (p3a)>(C-1) (p3b)<0 (p3b)>(C-1)]) -> continue
+                    if (any? @[(p3a)<0 (p3a)>(C-1) (p3b)<0 (p3b)>(C-1) (p3a)>(R-1)]) -> continue
                     ;if not? ( contains? TL p3) -> continue
                     if not? isTree (p3a p3b )  -> continue
                     p4a: (rs+db)
                     p4b: (cs-da)
                     p4: @[p4a p4b]  ; mirrored
-                    if (any? @[(p4a)<0 (p4a)>(C-1) (p4b)<0 (p4b)>(C-1)]) -> continue
+                    if (any? @[(p4a)<0 (p4a)>(C-1) (p4b)<0 (p4b)>(C-1) (p4a)>(R-1)]) -> continue
             ;print ~"checking p4 |p4|"
                     ;if not? ( contains? TL p4) -> continue
 
@@ -192,113 +208,88 @@ part2SLOW: $[TL R C][
                     ;if ( all? (map [p1 p2 p3 p4] 'c [contains? keepcorners c])) [
                                 ;print "existing diagonal square"
                     ;            continue]
-                            ;print ~"corners found"
-                            ;print ~" at |p1|,|p2|,|p3|,|p4|"
-                     
+                            print ~"corners found"
+                            print ~" at |p1|,|p2|,|p3|,|p4|"
+                            pts: @[p1 p2 p3 p4]
+
+                            ordered: sort (map pts 'pt [ k pt ])
+
+                            if ( all? (map @[(sort ordered)] 'c [contains? keepcorners c])) [
+                                ;print "existing diagonal square"
+                                        continue]
                             'count inc
-                            ;'keepcorners ++ @[@[p1 p2 p3 p4]]
+                            'keepcorners ++ @[(sort ordered)]
 
             ]]                    
                 ]
                 ]
     
-    ;inspect @["keepcorners" keepcorners]
+    ;print @["keepcorners" keepcorners]
     
     return count 
 ] 
 
 part2FAST: $[TL R C][
-    count: 0    
-    keepcorners: []
-    ;inspect @["R" (R) "C" C]
-    ;inspect @["TL" (TL)]
+    count: 0
+    enumerate.with: 'idx1 TL 'p1[
+        if (idx1 = (dec size TL)) -> continue
 
-    ;; this is RECTANGLES
-    ;; we need squares only!
-    ;; dumb way
-    rs: 0
-    cs: 0
-    enumerate.with: 'idx TL 'el[
-        'rs:  (first el)
-        'cs: (last el)
-        if ( el = (last TL))  -> continue
+        r1: (first p1)
+        c1: (last p1)
 
-    ;loop 0..(R-1) 'rs [
-    ;    loop (0)..(C-1) 'cs [
-            print ~"P2 checking |rs|,|cs|"        
-            p1: (el)
-            if (not? (isTree rs cs ))  -> continue
-            loop idx.. (dec size TL) 'idx2 [
-                p2: (TL\[(idx2)])
-                if (not? (isTree (first p2) (last p2)))  -> continue
-                da: (first p2) - rs
-                db: (last p2) - cs
-                if (all? @[(da)=0 (db)=0]) -> continue
-                if ((db)=0) -> continue
+        loop (idx1+1)..(dec size TL) 'idx2 [
+            p2: (get TL idx2)
+            if (null? p2) -> continue
+            if (null? (first p2)) -> continue
+            if (null? (last p2)) -> continue
 
-             ;print ~"checking da |da|, db |db|,"
-                    p3a: (rs+da)+db
-                    p3b: (cs+db)-da
-                    p3: @[p3a p3b ]  ; mirrored
-                    if (any? @[(p3a)<0 (p3a)>(C-1) (p3b)<0 (p3b)>(C-1)]) -> continue
-                    ;if not? ( contains? TL p3) -> continue
-                    if not? isTree (p3a p3b )  -> continue
-                    p4a: (rs+db)
-                    p4b: (cs-da)
-                    p4: @[p4a p4b]  ; mirrored
-                    if (any? @[(p4a)<0 (p4a)>(C-1) (p4b)<0 (p4b)>(C-1)]) -> continue
-            ;loop (0)..(R) 'da [
-            ;   loop (0)..(C) 'db [
-                    if (all? @[(da)=0 (db)=0]) -> continue
-                    if ((db)=0) -> continue
+            r2: (first p2)
+            c2: (last p2)
 
-             ;print ~"checking da |da|, db |db|,"
-                    p2a: rs+da 
-                    p2b: cs+db
-                    p2: @[p2a p2b]  ; mirrored
-            ;print ~"checking p2 |p2|"
+            dr: (r2 - r1)
+            dc: (c2 - c1)
 
-                    if (any? @[(p2a)<0 (p2a)>C (p2a)<0 (p2b)>C]) -> continue
-                    if not? isTree (p2a p2b )  -> continue
-                    ;if not? ( contains? TL p2) -> continue
-                    p3a: (rs+da)+db
-                    p3b: (cs+db)-da
-                    p3: @[p3a p3b ]  ; mirrored
-                    if (any? @[(p3a)<0 (p3a)>(C-1) (p3b)<0 (p3b)>(C-1)]) -> continue
-                    ;if not? ( contains? TL p3) -> continue
-                    if not? isTree (p3a p3b )  -> continue
-                    p4a: (rs+db)
-                    p4b: (cs-da)
-                    p4: @[p4a p4b]  ; mirrored
-                    if (any? @[(p4a)<0 (p4a)>(C-1) (p4b)<0 (p4b)>(C-1)]) -> continue
-            ;print ~"checking p4 |p4|"
-                    ;if not? ( contains? TL p4) -> continue
+            if (all? @[(dr)=0 (dc)=0]) -> continue
+            if ((dr)=0) -> continue
+            if ((dc)=0) -> continue
 
-                    if not? isTree (p4a p4b )  -> continue
-                    
-                    ;if ( all? (map [p1 p2 p3 p4] 'c [contains? keepcorners c])) [
-                                ;print "existing diagonal square"
-                    ;            continue]
-                            ;print ~"corners found"
-                            ;print ~" at |p1|,|p2|,|p3|,|p4|"
-                     
-                            'count inc
-                            ;'keepcorners ++ @[@[p1 p2 p3 p4]]
+            ; test both orientations generated by a pair of points
+            ; same 2x2 square can appear mirrored around the diagonal
+            orientations: @[
+                @[( (r1+dr)+dc ) ( (c1+dc)-dr ) ( (r1+dc) ) ( (c1-dr) )]
+                @[( (r1-dr)-dc ) ( (c1-dc)+dr ) ( (r1-dc) ) ( (c1+dr) )]
+            ]
 
-            ]]                    
-    
-    ;inspect @["keepcorners" keepcorners]
-    
-    return count 
-] 
+            loop orientations 'cornerSet [
+                p3a: (cornerSet\0)
+                p3b: (cornerSet\1)
+                p4a: (cornerSet\2)
+                p4b: (cornerSet\3)
 
+                if (any? @[(p3a)<0 (p3a)>(R-1) (p3b)<0 (p3b)>(C-1)]) -> continue
+                if (any? @[(p4a)<0 (p4a)>(R-1) (p4b)<0 (p4b)>(C-1)]) -> continue
+
+                if not? (isTree p3a p3b) -> continue
+                if not? (isTree p4a p4b) -> continue
+
+                print ~"fast corner found: |p1|, |p2|, |p3a|,|p3b|, |p4a|,|p4b|"
+                'count inc
+                break
+            ]
+        ]
+    ]
+
+    return count
+]
+
+;t2: "skipped"
 t2: benchmark.get  [
 p2slansw: ( part2SLOW (treelist) (nrows) (ncols))
 print ["part2 (slow): " p2slansw ]
 ]
-t3: "skipped"
-;t3: benchmark.get  [
-;p2fansw: ( part2FAST (treelist) (nrows) (ncols))
-;print ["part2 (fast): " p2fansw ]
-;]
+;t3: "skipped"
+t3: benchmark.get  [
+p2fansw: ( part2FAST (treelist) (nrows) (ncols))
+print ["part2 (fast): " p2fansw ]
+]
 print(~"Time to solve (|dtype|): \n |year|\\|day|a) |t1| \n |year|\\|day|b) (slow) |t2| \n |year|\\|day|b) (fast) |t3| ")
