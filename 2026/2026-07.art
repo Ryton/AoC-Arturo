@@ -1,0 +1,231 @@
+#!arturo
+;; pseudocode
+year: 2026
+day: 7
+dtype:  "input"; "demo" ; "input"
+inputfilename: ~"input_d|day|.txt"
+demodata: {A is at 10606,13707
+B is +17,-161 from A
+C is -91,+60 from D
+E is at 10379,13888
+G is +0,-0 from H
+SHOVEL is between F and C
+F is at 9960,13817
+D is between E and B
+
+}
+
+
+
+inputstr: switch dtype= "demo" 
+           ->  split.lines demodata
+           ->  split.lines (read relative inputfilename)
+            
+;inspect inputstr
+
+processintstr: $[intstr][
+    ; process negative numbers in string form, e.g. "-161" to "(-161)"
+    if (match? intstr {/-/}) [
+        value:  replace intstr "-" ""
+        return ~"(neg |value|)"
+    ]
+    value:  replace intstr "+" ""
+    return ~"(|value|)"
+]
+
+parse_isat: $[name x y][
+    ; A is at 10606,13707
+    ;parse_isat  (name) (x) (y))
+    outputstr: ~"|name|: (to :complex @[|processintstr x| |processintstr y|])"
+    return @[(outputstr)]
+    ]
+
+parse_between: $[varFrom varNear varFar][
+    
+    ; D is between E and B
+    ;parse_from  (varFrom) (VarNear) (VarFar)
+            outputstr: ~"|varFrom|: (((|varNear|) + (|varFar|) )  /2 )" 
+            outputstr2: ~"|varFar|: ((2* (|varFrom|)) - (|varNear|) )" 
+            outputstr3: ~"|varNear|: ((2* (|varFrom|)) - (|varFar|) )" 
+            
+
+
+    return @[(outputstr) (outputstr2) (outputstr3)]
+    ]
+
+
+parse_from: $[varFrom varTo x y][
+    ; B is +17,-161 from A
+    ;parse_from  (varFrom) (varTo) (x) (y)
+            outputstr: ~"|varFrom|: (|varTo|) + (to :complex @[|processintstr x| |processintstr y|])"
+            outputstr2: ~"|varTo|: (|varFrom|) - (to :complex @[|processintstr x| |processintstr y|])"
+    return @[(outputstr) (outputstr2)]
+    ]
+            
+
+parse: $[txt][
+    
+    relationships: #[]
+    variables: []
+    payloads: []
+    loop txt 'line [
+    ;[a b]: map to :block c 'a -> to :integer a    
+        if (match? line {/is at/} ) [
+            ; A is at 10606,13707
+            ;print "contains 'is at' "
+            [name xy]: split.by: " is at " line
+            [x,y]: split.by: "," xy
+            ;inspect @[(name) (x) (y)]
+            payload: (parse_isat  (name) (x) (y))
+            ;inspect   payload
+            'variables ++ @[(name)]
+            'payloads ++ (payload)
+            ; relationships\[(name)]:             
+        ]
+
+if (match? line {/from/} ) [
+            ; B is +17,-161 from A
+            ;print "contains 'from' "
+            [firstpart varTo]: split.by: " from " line
+            [varFrom,xy]: split.by: " is " firstpart
+
+            [x,y]: split.by: "," xy
+            ;inspect @[(name) (x) (y)]
+            payload: (parse_from  (varFrom) (varTo) (x) (y))
+            ;inspect   payload
+            'variables ++ @[(varFrom) (varTo)]
+            'payloads ++ (payload)
+            ; relationships\[(varFrom)]:             
+        ]
+
+
+if (match? line {/ between /} ) [
+            ; D is between E and B
+            ;parse_between: $[varFrom varNear varFar][
+            
+            ;print "contains ' between ' "
+            [varFrom varTOFROM]: split.by: " is between " line
+            [varNear varFar]: (split.by: " and " varTOFROM)            
+            payload: (parse_between  (varFrom) (varNear) (varFar))
+            ;inspect   payload
+            'variables ++ @[(varFrom) (varNear) (varFar)]
+            'payloads ++ (payload)
+            ; relationships\[(varFrom)]:             
+
+        ]
+
+
+    ]
+    
+    
+    return @[variables, payloads, relationships]
+]
+
+part1: $[data][
+   [variables, payloads, relationships]: (data)
+   ;inspect (variables)
+   ;inspect (payloads)
+   ;inspect (relationships)  ; not used for now.
+    knowns:  #[]
+    nextunresolved: []
+    unresolved: payloads
+    worked: false
+    ;inc size payloads
+     loop 0..(10) 'iteration [
+        'nextunresolved: []
+        loop unresolved 'command [
+            'worked: false
+            ;print @[("Trying command: " command)]
+            err: try [ 
+                ;print "EXEC: " + ~" |command|"
+                (do command)
+                worked: true
+                continue                
+                
+            ]
+            'nextunresolved ++ @[(command)]
+            if not? (worked) [
+                ;print @[("Error: " err)]
+                
+            ]
+            'unresolved: (nextunresolved)
+        
+    ]
+        print  @[~"P1 iteration |iteration|: size: |(size unresolved)| " ]
+        
+    
+    ;print("unresolved" (unresolved))
+    
+]      
+print ("Done with iterations")
+print ~"SHOVEL is at |SHOVEL|"
+
+            ;err: try [ print  ~"|var| == |do var| "]
+        
+    
+    return (join.with: "," map (to :block SHOVEL) 'v [to :integer v]) ;
+]  
+
+
+part2: $[data smth][
+   [variables, payloads, relationships]: (data)
+   ;inspect (variables)
+   ;inspect (payloads)
+   ;inspect (relationships)  ; not used for now.
+    knowns:  #[]
+    nextunresolved: []
+    unresolved: payloads
+    worked: false
+    ;inc size payloads
+     loop 0..(15) 'iteration [
+        'nextunresolved: []
+        loop unresolved 'command [
+            'worked: false
+            ;print @[("Trying command: " command)]
+            err: try [ 
+                ;print "EXEC: " + ~" |command|"
+                (do command)
+                worked: true
+                continue                
+                
+            ]
+            'nextunresolved ++ @[(command)]
+            if not? (worked) [
+                ;print @[("Error: " err)]
+                
+            ]
+            'unresolved: (nextunresolved)
+        
+    ]
+        print  @[~"P2 iteration |iteration|: size: |(size unresolved)| " ]
+        
+
+]  
+    loop variables 'var [
+        
+            ;err: try [ print  ~"|var| == |do var| "]
+        ]
+    
+    print ~"X is at |X|"
+
+    return X;
+    ]  
+t0: benchmark.get [
+    data: (parse inputstr)
+    ;inspect data
+]
+
+t1: benchmark.get [
+    part1answ: (part1 (data))
+    print @["part1: "  part1answ]
+ ]
+
+t2: benchmark.get  [
+part2answ: (part2 (data) 33 )
+
+print ["part2: "  part2answ]
+]
+
+timeacc: 3 
+; print(~"Day |day| Time Performance; Time to solve (|dtype|): |year|\\|day|a) |(round.to: timeacc scalar convert t1 `s)| s \n |year|\\|day|b) |(round.to: timeacc scalar convert t2 `s) | s; \n (parsing: |(round.to: timeacc scalar convert t0 `s)| s)")
+print("The End.")
