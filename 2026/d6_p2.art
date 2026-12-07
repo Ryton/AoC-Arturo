@@ -1,0 +1,45 @@
+
+
+fullcon: do read "fullconn_6.txt"
+
+edge_1_3:  #["3":[1 1000 1014 1053 1061 1083 1099 1100 1121 1128 1137 1202 1213 1224 1230 1234 1235 1237 1241 1300 1308 1309 1327 1331 1347 1369 1379 139 14 1441 1454 1459 1469 1478 1491 1501 1506 1508 152 153 1545 1579 1583 1592 1599 1604 161 1646 1653 17 179 182 193 198 199 204 208 213 225 230 253 264 266 269 276 28 291 3 34 345 346 364 371 399 404 422 427 450 464 474 484 506 526 531 547 556 557 587 595 61 623 625 626 63 665 680 683 689 7 713 718 722 725 735 749 76 777 821 827 828 84 851 902 913 916 927 930 937 942 953 98 990 994 998] "2":[1332 326 431 465]] 
+
+edge_2026: #["3":[1008 1011 1015 1032 1055 1057 1059 1071 1075 1079 1080 109 1095 11 1112 1116 1130 1132 114 1169 1180 1190 121 1214 1255 1259 1299 1311 1313 1314 1316 132 1325 1350 1366 1386 1393 1432 1465 147 148 1517 1577 16 1637 171 2026 282 293 358 360 37 386 414 425 435 438 454 458 529 53 541 559 561 576 653 678 68 687 716 761 781 791 803 822 840 853 858 873 877 884 899 90 91 911 921 929 938 96 978 988 993] "2":[1208 285 555 737]] 
+
+
+checkthisedge: edge_1_3 ; edge_2026 or edge_1_3 
+
+inspect edge_1_3 ; 
+
+edgesandcornerlist: sort (flatten (values checkthisedge))
+;inspect @["edgesandcornerlist" edgesandcornerlist]
+;inspect size edgesandcornerlist
+anedge: []
+inspect checkthisedge\["2"]
+corner: first checkthisedge\["2"]
+opt1:""
+opt2:""
+current:  corner
+'anedge ++ @[(current)]
+neig: (fullcon\[(current)])
+edges: (select neig 'el [in? el edgesandcornerlist])
+next: to :string (first edges) ; "1646" ; "or  937"
+'anedge ++ @[(next)]
+current: (next)
+    loop 1..127 'i [
+        
+        neig: (fullcon\[(current)])
+        edges: (select neig 'el [in? el edgesandcornerlist])
+        inspect edges
+        next: first (filter edges 'el [in? (to :string el) (anedge)])
+        inspect next
+        'anedge ++ @[(to :string next)] 
+
+            print @["iteration" i         
+            "; current: " current 
+            "chosen: " next
+            ]
+            'current: next
+    print anedge        
+    ]
+print anedge    

@@ -1,0 +1,193 @@
+﻿#!arturo
+
+; Advent of Code 2026 - Day 6
+
+year: 2026
+day: 6
+dtype: "input" ; "demo" or "input"
+inputfilename: "input_d6.txt"
+; build adjacency list of connections from input data
+; make distancemap of of all node pairs, initialized to 0, with input connections set to 1
+; augment distance map by checking all connections for new shorter paths, until no new shorter paths are found.
+; continue till exhausted (no new paths found)
+
+
+demodata: {7-8
+6-9,8
+1-4,6
+5-7,6,2
+9-2,4
+3-1
+8-3}
+
+inputstr: switch (equal? dtype "demo")
+            -> split.lines strip demodata
+            -> chop split.lines (read relative inputfilename)
+;inspect inputstr
+; same logic as slow_theory_2, but with string keys only and no mixed-type conversion:
+; key = "min(a,b) + '_' + max(a,b)"
+keyForPair: $[a b Nnodes][
+    join.with: "_" sort @[(to :string a) (to :string b)]
+]
+
+
+shrinkconnlist: $[intconn keepthese removethese][
+    newcon: #[]
+    loop keepthese 'strkey [
+        vals: (intconn\[(strkey)])
+        keptvals: []
+        loop vals 'v [
+            if (not? (in? v removethese)) [
+                'keptvals ++ @[v]
+            ]
+        ]
+        newcon\[(strkey)]: keptvals
+    ]
+
+    return newcon
+]
+
+
+part1: $[data][
+    big_ADJ: []
+    OUTPUTTHISADJ: []
+    tuples: flatten.once map data 'line [
+        [left right]: split.by: "-" line
+        @[
+            (to :string left)
+            (map (split.by: "," right) 'v [to :string v])
+        ]
+    ]
+
+    conn: to :dictionary tuples
+
+    knownnodes: sort unique flatten.once tuples
+    Nnodes: (size knownnodes)
+    fullconn: #[]
+    loop (knownnodes) 'i [
+        fullconn\[i]: []
+    ]
+    loop (knownnodes) 'n [
+        ; loop #["a":1 "b":3] [k v ] [print [k v]]  
+        adj: []
+        loop conn [k v][
+            if (equal? k n) [
+                loop v 'el [
+                    'adj ++ @[(to :string el)]]
+            ]
+            if (in? n v) [
+                'adj ++ @[(k)]
+            ]
+        ]
+            fullconn\[n]: (adj)
+    ]
+
+    currcon: (new fullconn)
+    nextfullcon: (new fullconn)
+    adjtable: gather (keys fullconn) 'strkey [size (fullconn\[(strkey)])]
+
+    ;inspect fullconn
+    inspect @["distribution in adjtable" keys adjtable map (values adjtable) 'v [size v]]
+    ;inspect currcon
+    ;inspect @["adjtable" adjtable]
+    'big_ADJ ++ (adjtable)
+    
+    iteration: 0
+    while [(size currcon) > 1] [
+    ;update those two, make em smaller over time, using shrinkconnlist
+    ;   inspect currcon
+    ;   inspect @["adjtable" adjtable]
+ 
+        iteration: (iteration + 1)
+        toremove: []
+        tokeep: []
+        loop (keys currcon) 'strkey [
+            deg: (size currcon\[strkey])
+            if  (deg <4) [
+                'toremove ++ strkey
+            ]
+            if (deg > 3) [
+                'tokeep ++ strkey
+            ]
+        ]
+        ;inspect @["toremove" toremove]
+        ;inspect @["tokeep" tokeep]
+
+        print ["step " iteration, "\n"
+            " - remove count: " (size toremove) 
+            " - keep count: " (size tokeep) "\n",
+            " - remove sample: " (take toremove 20)]
+
+        ;if (zero? (size tokeep)) [
+        ;    print ["no nodes left to keep; stopping squeeze"]
+        ;    break
+        ;]
+        
+        nextfullcon: (shrinkconnlist (currcon) (tokeep) (toremove))
+        ;inspect @["nextfullcon" nextfullcon]
+
+        next_adjtable: (gather (keys nextfullcon) 'keyvals [(size (nextfullcon\[(to :string (keyvals))]))])
+
+        currcon: (nextfullcon)
+        adjtable: (next_adjtable)
+        adjgrid: adjtable
+        i: (iteration)
+;            if (in? "1" (adjgrid)\["2"])[print ["found 1 at edgedist (corner)" (i)]]
+;            if (in? "1" (adjgrid)\["3"])[print ["found 1 at edgedist (side)" (i)]]
+;            if (in? "2" (adjgrid)\["2"])[print ["found 2 at edgedist (corner)" (i)]]
+;            if (in? "2" (adjgrid)\["3"])[print ["found 2 at edgedist (side)" (i)]]
+ ;           if (in? "3" (adjgrid)\["2"])[print ["found 3 at edgedist (corner)" (i)]]
+  ;          if (in? "3" (adjgrid)\["3"])[print ["found 3 at edgedist (side)" (i)]]
+;            if (in? "2026" (adjgrid)\["2"])[print ["found 2026 at edgedist (corner)" (i)]]
+;            if (in? "2026" (adjgrid)\["3"])[print ["found 2026 at edgedist (side)" (i)]]
+            ;if iteration =8 [
+               ; print ["adjgrid (3) at iteration" (iteration) (adjgrid\["3"])]
+                'OUTPUTTHISADJ :adjgrid
+              ;  ]
+            ;]
+        'big_ADJ ++ (adjtable)
+        
+        degreecounts: map (keys currcon) 'keyvals [size currcon\[to :string (keyvals)]]
+
+        print ["after step " iteration,
+            "size: " (size currcon),
+            "bucket counts: " (sort unique degreecounts),
+            "degree 2: " (size (select (keys currcon) 'k [(size currcon\[k]) = 2])),
+            "degree 3: " (size (select (keys currcon) 'k [(size currcon\[k]) = 3])),
+            "degree 4: " (size (select (keys currcon) 'k [(size currcon\[k]) = 4]))]
+    ]
+
+
+    ;if (zero? (size currcon)) [
+    ;    print ["graph collapsed to empty after squeeze"]
+    ;    return 0
+    ;]
+    print sort fullconn
+    return @[(to :integer (first (keys (currcon)))) (OUTPUTTHISADJ)] ; part 1
+]
+
+parsed: inputstr
+part1answ: (part1 parsed)
+print @["part1: " (first part1answ)]
+
+part2: $[tofind bigadj] [
+    ; grid is 41 x 41. 
+    edge_node1_3:  #["3":[1 1000 1014 1053 1061 1083 1099 1100 1121 1128 1137 1202 1213 1224 1230 1234 1235 1237 1241 1300 1308 1309 1327 1331 1347 1369 1379 139 14 1441 1454 1459 1469 1478 1491 1501 1506 1508 152 153 1545 1579 1583 1592 1599 1604 161 1646 1653 17 179 182 193 198 199 204 208 213 225 230 253 264 266 269 276 28 291 3 34 345 346 364 371 399 404 422 427 450 464 474 484 506 526 531 547 556 557 587 595 61 623 625 626 63 665 680 683 689 7 713 718 722 725 735749 76 777 821 827 828 84 851 902 913 916 927 930 937 942 953 98 990 994 998]
+     "2":[1332 326 431 465]]
+
+        inputforpart2:{
+    loop.with:'i 0..size(bigadj) 'adjgrid [
+        inspect (adjgrid)
+            if (contains? "1" (adjgrid)\["2"])[print ["found 1 at edgedist (corner)" (i)]]
+            if (contains? "1" (adjgrid)\["3"])[print ["found 1 at edgedist (side)" (i)]]
+            if (contains? "2" (adjgrid\)["2"])[print ["found 2 at edgedist (corner)" (i)]]
+            if (contains? "2" (adjgrid)\["3"])[print ["found 2 at edgedist (side)" (i)]]
+            if (contains? "3" (adjgrid)\["2"])[print ["found 3 at edgedist (corner)" (i)]]
+            if (contains? "3" (adjgrid)\["3"])[print ["found 3 at edgedist (side)" (i)]]
+            ]
+            }
+        
+    return ~"screw this, happy |tofind+1| "
+    ]
+
+print ["part2: " part2 2026 (last part1answ)]

@@ -29,7 +29,6 @@ else [];  " parsing... done!"]
 ; demoword: "threeblztlfgltlznxv9cqsjfnmgftnmscjmxpmfkleight"
 
 ;parsed: inputstr
-operators: [+ \]
 
 parsed: [125 17]
 
@@ -81,5 +80,5 @@ t1: benchmark.get [
 t2: benchmark.get  [
  print [~"|year| |day| b: " (solve_B inputstr)] ; 2 less bc of white line in end
 ]
-print(~"Time to solve: \n |year|\\|day|a) |t2| \n |year|\\|day|b) |t1| (parsing) |t0|")
+print(~"Time to solve: \n |year|\\|day|a) |t2| \n |year|\\|day|b) |t1| (parsing) |t1|")
 
